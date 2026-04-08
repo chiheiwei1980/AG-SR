@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "E:\AI編碼\AG-SR\engine\core_engine.py", line 54, in _recording_loop
+    frame = self.source.get_latest_frame()
+  File "E:\AI編碼\AG-SR\engine\source.py", line 50, in get_latest_frame
+    sct_img = self.sct.grab(self.target_monitor)
+  File "E:\AI編碼\.venv\Lib\site-packages\mss\base.py", line 101, in grab
+    screenshot = self._grab_impl(monitor)
+  File "E:\AI編碼\.venv\Lib\site-packages\mss\windows.py", line 226, in _grab_impl
+    srcdc, memdc = self._handles.srcdc, self._handles.memdc
+                   ^^^^^^^^^^^^^^^^^^^
+AttributeError: '_thread._local' object has no attribute 'srcdc'
