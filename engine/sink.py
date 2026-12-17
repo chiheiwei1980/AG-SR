@@ -1,6 +1,9 @@
+import logging
 import subprocess
 from typing import Optional
 import numpy as np
+
+logger = logging.getLogger("AG-SR.Sink")
 
 class EncodingAggregator:
     def __init__(self, output_path: str, width: int, height: int, fps: int = 60, codec: str = "hevc_nvenc"):
@@ -17,6 +20,7 @@ class EncodingAggregator:
     def start(self):
         import imageio_ffmpeg
         ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
+        logger.info("使用 FFmpeg 執行檔：%s", ffmpeg_exe)
         
         command = [
             ffmpeg_exe,
@@ -47,7 +51,9 @@ class EncodingAggregator:
                 startupinfo=startupinfo
             )
             self.is_recording = True
+            logger.info("FFmpeg 子程序已啟動 (PID=%s)，日誌：%s.log", self.process.pid, self.output_path)
         except Exception as e:
+            logger.exception("啟動 FFmpeg 失敗：%s", e)
             print("ERROR launching FFmpeg:", e)
             self.is_recording = False
         
@@ -72,8 +78,10 @@ class EncodingAggregator:
                     pass
             # Guarantee graceful shutdown and file container closing
             try:
-                self.process.wait(timeout=5)
+                returncode = self.process.wait(timeout=5)
+                logger.info("FFmpeg 子程序正常結束，回傳碼：%s", returncode)
             except subprocess.TimeoutExpired:
+                logger.warning("FFmpeg 子程序逾時未結束，強制終止。")
                 self.process.kill()
             self.process = None
             if self.log_file:

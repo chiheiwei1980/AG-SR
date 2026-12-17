@@ -1,8 +1,12 @@
+import logging
+import os
 import threading
 from typing import Optional
 from engine.source import CaptureProvider
 from engine.pipe import ProcessingChain
 from engine.sink import EncodingAggregator
+
+logger = logging.getLogger("AG-SR.Engine")
 
 class RecordingEngine:
     def __init__(self):
@@ -46,6 +50,7 @@ class RecordingEngine:
             # Safe default fallback for broad container compatibility
             self.sink.pix_fmt = 'yuv420p'
 
+            logger.info("錄影引擎啟動：解析度 %dx%d @ %d fps，輸出：%s", w, h, self.source.fps, self.output_path)
             self.source.start()
             self.pipe.start()
             self.sink.start()
@@ -62,7 +67,11 @@ class RecordingEngine:
                 
         except Exception as e:
             import traceback
-            with open("AG_SR_Critical_Crash.txt", "w", encoding="utf-8") as f:
+            logger.exception("錄影引擎發生未預期錯誤：%s", e)
+            crash_dir = os.path.join(os.path.expanduser("~"), "Videos", "AG-SR")
+            os.makedirs(crash_dir, exist_ok=True)
+            crash_path = os.path.join(crash_dir, "AG_SR_Critical_Crash.txt")
+            with open(crash_path, "w", encoding="utf-8") as f:
                 f.write(traceback.format_exc())
         finally:
             # THIS finally block guarantees the files are saved correctly EVEN IF an error occurs
@@ -70,6 +79,7 @@ class RecordingEngine:
             self.pipe.stop()
             if hasattr(self, 'sink') and self.sink:
                 self.sink.stop()
+            logger.info("錄影引擎已停止並完成資源釋放。")
             
     def stop_recording(self):
         # Simply unset the condition; the thread gracefully hits the finally block to save the MKV

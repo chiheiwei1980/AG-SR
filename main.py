@@ -1,9 +1,26 @@
 import customtkinter as ctk
+import logging
 import os
 import time
 import threading
 from core.display import DisplayDiscovery
 from engine.core_engine import RecordingEngine
+
+
+def setup_logging() -> str:
+    """設定透明的系統行為日誌，輸出至使用者影片目錄下的 AG-SR 資料夾。"""
+    log_dir = os.path.join(os.path.expanduser("~"), "Videos", "AG-SR")
+    os.makedirs(log_dir, exist_ok=True)
+    log_path = os.path.join(log_dir, "ag_sr_app.log")
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+        handlers=[logging.FileHandler(log_path, encoding="utf-8")],
+    )
+    return log_path
+
+
+logger = logging.getLogger("AG-SR.App")
 
 class App(ctk.CTk):
     def __init__(self):
@@ -17,6 +34,7 @@ class App(ctk.CTk):
         self.engine = RecordingEngine()
         self.setup_ui()
         self.load_displays()
+        logger.info("AG-SR 主視窗初始化完成。")
         
     def setup_ui(self):
         self.main_frame = ctk.CTkFrame(self)
@@ -56,6 +74,7 @@ class App(ctk.CTk):
             options.append(f"Monitor {d.id} ({d.width}x{d.height}) - {d.name}")
         
         self.display_dropdown.configure(values=options)
+        logger.info("偵測到 %d 個顯示器：%s", len(displays), [f"{d.id}:{d.width}x{d.height}" for d in displays])
 
     def toggle_record(self):
         if not self.is_recording:
@@ -80,6 +99,7 @@ class App(ctk.CTk):
             self.is_recording = True
             
             # Start Engine directly (it manages its own dedicated thread internally)
+            logger.info("開始錄影，目標顯示器：%s (ID=%s)，輸出檔案：%s", selection, target_id, output_file)
             self.engine.start_recording(target_id, output_file)
         else:
             # Stop Recording Logic
@@ -88,10 +108,14 @@ class App(ctk.CTk):
             self.is_recording = False
             
             # Stop Engine (sets flag, internal thread cleanly exits)
+            logger.info("使用者請求停止錄影。")
             self.engine.stop_recording()
 
 if __name__ == "__main__":
+    log_path = setup_logging()
+    logger.info("AG-SR 應用程式啟動，日誌檔案：%s", log_path)
     ctk.set_appearance_mode("dark")
     ctk.set_default_color_theme("blue")
     app = App()
     app.mainloop()
+    logger.info("AG-SR 應用程式已關閉。")

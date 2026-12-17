@@ -3,7 +3,11 @@ __pycache__/
 *$py.class
 *.log
 .venv/
+.env
 build/
 dist/
+dist_nuitka/
 *.spec
 *.exe
+*.mkv
+AG_SR_Critical_Crash.txt
